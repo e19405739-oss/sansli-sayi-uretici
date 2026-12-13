@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Fiziksel top çekimi animasyonu ile Sayısal Loto, Şans Topu, On Numara kolonyası üreten şans aracı.">
+<title>Şanslı Sayı Üretici</title>
+<style>
+:root {
+  --bg:#1a1a2e; --card:#16213e; --accent:#e94560; --accent-glow:#ff6b6b;
+  --text:#f5f5f5; --muted:#a0a0b0; --border:#2a2a4a;
+  --wood-start:#3d2b1f; --wood-end:#2a1a12;
+  --glass:rgba(255,255,255,0.05); --glass-border:rgba(255,255,255,0.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+@media (max-width:480px){html{font-size:14px}}
+body{
+  min-height:100vh; font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:radial-gradient(ellipse at top,var(--card) 0%,var(--bg) 60%), var(--bg);
+  color:var(--text); line-height:1.5; display:flex; flex-direction:column; align-items:center;
+  padding:clamp(1rem,3vw,2rem) clamp(1rem,5vw,2rem);
+}
+header{text-align:center;margin-bottom:clamp(1.5rem,4vw,2.5rem);max-width:480px}
+h1{font-size:clamp(1.8rem,5vw,2.5rem);font-weight:800;background:linear-gradient(135deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-0.02em;margin-bottom:0.5rem}
+.subtitle{color:var(--muted);font-size:clamp(0.9rem,2.5vw,1rem)}
+
+main{width:100%;max-width:480px;display:flex;flex-direction:column;gap:1.5rem}
+
+.game-selector{display:flex;gap:0.5rem;background:var(--glass);border:1px solid var(--glass-border);border-radius:1rem;padding:0.5rem}
+.game-btn{
+  flex:1; padding:0.75rem 1rem; border:none; background:transparent; color:var(--muted);
+  font:inherit; font-weight:600; border-radius:0.75rem; cursor:pointer;
+  transition:all 0.2s ease; white-space:nowrap;
+}
+.game-btn:hover{color:var(--text);background:rgba(255,255,255,0.05)}
+.game-btn.active{background:linear-gradient(135deg,var(--accent),#c03950);color:#fff;box-shadow:0 4px 20px rgba(233,69,96,0.4)}
+.game-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.machine{position:relative;background:linear-gradient(180deg,var(--wood-start),var(--wood-end));border-radius:1.5rem;padding:clamp(1.5rem,4vw,2rem);border:4px solid #1a100a;box-shadow:inset 0 -2px 0 #4a3020,inset 0 2px 0 #5a3a2a,0 20px 40px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.05)}
+
+.drum{
+  position:relative; height:clamp(180px,40vw,240px); border-radius:1rem;
+  background:radial-gradient(ellipse at center,rgba(255,255,255,0.03) 0%,transparent 70%),#0d0d1a;
+  border:2px solid #1a1a3e; overflow:hidden; display:flex; align-items:center; justify-content:center;
+}
+.drum::before{
+  content:''; position:absolute; inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 4px,rgba(255,255,255,0.02) 4px,rgba(255,255,255,0.02) 8px);
+  pointer-events:none;
+}
+.balls-container{display:flex;flex-wrap:wrap;gap:clamp(0.5rem,1.5vw,1rem);justify-content:center;align-content:center;padding:1rem;min-height:100%;transition:opacity 0.3s,transform 0.3s}
+.balls-container.spinning{opacity:0.3;transform:scale(0.98)}
+
+.ball{
+  --h:0; --s:0%; --l:50%;
+  width:clamp(44px,10vw,56px); height:clamp(44px,10vw,56px); border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,hsl(var(--h),var(--s),calc(var(--l)+30%)) 0%,hsl(var(--h),var(--s),var(--l)) 60%,hsl(var(--h),var(--s),calc(var(--l)-20%)) 100%);
+  box-shadow:inset 0 -8px 16px rgba(0,0,0,0.4),inset 0 4px 8px rgba(255,255,255,0.15),0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.1);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:clamp(1rem,2.5vw,1.25rem); color:#fff; text-shadow:0 2px 4px rgba(0,0,0,0.5);
+  transform-style:preserve-3d; will-change:transform,opacity;
+  animation:ballDrop 0.6s cubic-bezier(0.34,1.56,0.64,1) backwards,ballSettle 0.4s ease-out 0.6s backwards;
+}
+@keyframes ballDrop{
+  0%{opacity:0;transform:translateY(-120px) rotateX(90deg) scale(0.5)}
+  60%{transform:translateY(8px) rotateX(-20deg) scale(1.05)}
+  100%{opacity:1;transform:translateY(0) rotateX(0) scale(1)}
+}
+@keyframes ballSettle{
+  0%{transform:translateY(0) rotateX(0)}
+  50%{transform:translateY(-4px) rotateX(10deg)}
+  100%{transform:translateY(0) rotateX(0)}
+}
+.ball:nth-child(odd){animation-delay:calc(var(--i)*0.08s),calc(0.6s+var(--i)*0.08s)}
+.ball:nth-child(even){animation-delay:calc(var(--i)*0.08s),calc(0.6s+var(--i)*0.08s)}
+
+.ball.spinning{
+  animation:spin3d 0.8s cubic-bezier(0.25,0.46,0.45,0.94) infinite;
+}
+@keyframes spin3d{
+  0%{transform:rotateY(0) rotateX(0) scale(1)}
+  25%{transform:rotateY(180deg) rotateX(10deg) scale(1.05)}
+  50%{transform:rotateY(360deg) rotateX(0) scale(1)}
+  75%{transform:rotateY(540deg) rotateX(-10deg) scale(1.05)}
+  100%{transform:rotateY(720deg) rotateX(0) scale(1)}
+}
+
+.lever{
+  position:absolute; right:-1.5rem; top:50%; transform:translateY(-50%);
+  width:3.5rem; height:8rem; cursor:pointer; touch-action:none; z-index:10;
+  transition:transform 0.15s cubic-bezier(0.34,1.56,0.64,1);
+}
+.lever:active:not(.disabled){transform:translateY(-50%) rotate(-25deg) scale(0.98)}
+.lever.disabled{opacity:0.5;cursor:not-allowed}
+.lever-track{position:absolute;left:50%;top:0;bottom:3rem;transform:translateX(-50%);width:0.6rem;background:linear-gradient(180deg,#2a2a2a,#1a1a1a);border-radius:0.3rem;border:1px solid #333;box-shadow:inset 0 1px 0 #444,inset 0 -1px 0 #111}
+.lever-handle{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:3rem;height:3rem;border-radius:50%;background:radial-gradient(circle at 30% 30%,#e94560,#a02038 60%,#601020);box-shadow:inset 0 -4px 8px rgba(0,0,0,0.4),inset 0 4px 8px rgba(255,255,255,0.1),0 4px 16px rgba(233,69,96,0.4),0 0 0 2px rgba(255,255,255,0.1);border:1px solid #c03950}
+.lever-handle::before{content:'';position:absolute;inset:0.5rem;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,0.2),transparent 70%)}
+
+.results{display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center;min-height:3rem}
+.result-chip{
+  background:linear-gradient(135deg,var(--card),var(--bg)); border:1px solid var(--border); border-radius:2rem;
+  padding:0.5rem 1.25rem; font-weight:700; font-size:clamp(0.9rem,2vw,1rem); color:var(--accent);
+  box-shadow:0 2px 8px rgba(0,0,0,0.3); animation:chipIn 0.3s ease-out backwards;
+}
+@keyframes chipIn{from{opacity:0;transform:translateY(10px) scale(0.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.actions{display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap}
+.action-btn{
+  display:inline-flex; align-items:center; gap:0.5rem; padding:0.75rem 1.5rem;
+  border:none; border-radius:2rem; font:inherit; font-weight:600; font-size:0.95rem;
+  cursor:pointer; transition:all 0.2s ease; white-space:nowrap;
+}
+.action-btn.primary{background:linear-gradient(135deg,var(--accent),#c03950);color:#fff;box-shadow:0 4px 20px rgba(233,69,96,0.4)}
+.action-btn.primary:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(233,69,96,0.5)}
+.action-btn.secondary{background:var(--glass);border:1px solid var(--glass-border);color:var(--text)}
+.action-btn.secondary:hover{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2)}
+.action-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.action-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+.history{background:var(--glass);border:1px solid var(--glass-border);border-radius:1rem;padding:1.25rem}
+.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem}
+.history-title{font-weight:700;font-size:1.1rem}
+.clear-history{background:none;border:none;color:var(--muted);font:inherit;font-size:0.85rem;cursor:pointer;padding:0.25rem 0.5rem;border-radius:0.5rem;transition:all 0.2s}
+.clear-history:hover{color:var(--accent);background:rgba(233,69,96,0.1)}
+.clear-history:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.history-list{display:flex;flex-direction:column;gap:0.5rem;max-height:300px;overflow-y:auto;padding-right:0.25rem}
+.history-item{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:0.75rem;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:0.75rem;transition:all 0.2s}
+.history-item:hover{border-color:var(--accent);background:rgba(233,69,96,0.05)}
+.history-info{display:flex;flex-direction:column;gap:0.25rem;min-width:0}
+.history-game{font-weight:600;font-size:0.85rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.05em}
+.history-numbers{font-family:ui-monospace,SFMono-Regular,monospace;font-size:0.9rem;color:var(--text)}
+.history-time{font-size:0.75rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.history-empty{text-align:center;color:var(--muted);padding:2rem;font-size:0.9rem}
+
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);opacity:0;background:var(--card);border:1px solid var(--accent);color:var(--text);padding:1rem 1.5rem;border-radius:1rem;box-shadow:0 10px 40px rgba(0,0,0,0.5),0 0 0 1px rgba(233,69,96,0.2);z-index:100;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);font-weight:500}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.error{border-color:#ff6b6b;box-shadow:0 10px 40px rgba(0,0,0,0.5),0 0 0 1px rgba(255,107,107,0.2)}
+
+@media (max-width:480px){
+  .lever{right:-1rem;width:3rem;height:7rem}
+  .lever-handle{width:2.5rem;height:2.5rem}
+  .action-btn{padding:0.75rem 1.25rem;font-size:0.9rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Şanslı Sayı Üretici</h1>
+  <p class="subtitle">Fiziksel top çekimi simülasyonu ile şansınızı deneyin</p>
+</header>
+
+<main>
+  <div class="game-selector" role="tablist" aria-label="Oyun türü seçimi">
+    <button class="game-btn active" role="tab" aria-selected="true" data-game="sayisal" id="tab-sayisal">Sayısal Loto</button>
+    <button class="game-btn" role="tab" aria-selected="false" data-game="sans" id="tab-sans">Şans Topu</button>
+    <button class="game-btn" role="tab" aria-selected="false" data-game="onnumara" id="tab-onnumara">On Numara</button>
+  </div>
+
+  <section class="machine" aria-label="Çekim makinesi">
+    <div class="drum" role="status" aria-live="polite" aria-label="Toplar">
+      <div class="balls-container" id="ballsContainer"></div>
+    </div>
+    <div class="lever" id="lever" role="button" tabindex="0" aria-label="Çekimi başlat" aria-pressed="false">
+      <div class="lever-track"></div>
+      <div class="lever-handle"></div>
+    </div>
+  </section>
+
+  <div class="results" id="results" aria-live="polite" aria-label="Sonuç sayılar"></div>
+
+  <div class="actions">
+    <button class="action-btn primary" id="copyBtn" disabled aria-label="Sayıları kopyala">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+      Kopyala
+    </button>
+    <button class="action-btn secondary" id="downloadBtn" disabled aria-label="Sayıları indir">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      İndir
+    </button>
+  </div>
+
+  <section class="history" aria-label="Geçmiş çekimler">
+    <div class="history-header">
+      <h2 class="history-title">Geçmiş Çekimler</h2>
+      <button class="clear-history" id="clearHistory" aria-label="Geçmişi temizle">Temizle</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
